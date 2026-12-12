@@ -23,18 +23,53 @@ function cubecoders_install() {
 
 // Fonction exécutée automatiquement après la mise à jour du plugin
 function cubecoders_update() {
-	foreach (eqLogic::byType('cubecoders') as $cubecoders) {
-		$cubecoders->save();
+	foreach (eqLogic::byType('cubecoders') as $eqLogic) {
+		// Les équipements créés avant la séparation serveur / instances sont des serveurs AMP
+		if ($eqLogic->getConfiguration('type', '') == '') {
+			$eqLogic->setConfiguration('type', 'server');
+		}
+		if ($eqLogic->getConfiguration('type') == 'server') {
+			// Chaque instance avait ses commandes (fname-<id>, start-<id>...) sur l'équipement serveur :
+			// elles sont remplacées par un équipement par instance.
+			foreach ($eqLogic->getCmd() as $cmd) {
+				if (preg_match('/^(fname|status|module|start|stop|restart|kill|pause|resume)-/', $cmd->getLogicalId())) {
+					$cmd->remove();
+				}
+			}
+			// La valeur des commandes message et statut était aussi écrite dans leur champ "value"
+			foreach (array('msg', 'status') as $logicalId) {
+				$cmd = $eqLogic->getCmd('info', $logicalId);
+				if (is_object($cmd) && $cmd->getValue() != '') {
+					$cmd->setValue('');
+					$cmd->save();
+				}
+			}
+			// La session AMP n'est plus conservée dans la configuration de l'équipement
+			$eqLogic->setConfiguration('token', null);
+			$eqLogic->setConfiguration('SESSIONID', null);
+			if ($eqLogic->getConfiguration('autoSync', '') === '') {
+				$eqLogic->setConfiguration('autoSync', 1);
+			}
+		}
+		// postSave : création des commandes du type
+		$eqLogic->save();
+	}
+	// Création des équipements d'instance (si le serveur répond ; sinon au prochain rafraîchissement)
+	foreach (eqLogic::byType('cubecoders', true) as $eqLogic) {
+		if ($eqLogic->getConfiguration('type') != 'server') {
+			continue;
+		}
+		try {
+			$eqLogic->refresh(true);
+		} catch (Exception $e) {
+			log::add('cubecoders', 'warning', $eqLogic->getHumanName() . ' : ' . $e->getMessage());
+		}
 	}
 }
 
 // Fonction exécutée automatiquement après la suppression du plugin
 function cubecoders_remove() {
-	$plugin = plugin::byId('cubecoders');
-	$eqLogics = eqLogic::byType($plugin->getId(), true);
-	foreach ($eqLogics as $eqLogic) {
-		if (is_object($eqLogic)) {
-			$eqLogic->remove();
-		}
+	foreach (eqLogic::byType('cubecoders') as $eqLogic) {
+		$eqLogic->remove();
 	}
 }

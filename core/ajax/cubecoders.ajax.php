@@ -16,27 +16,28 @@
  */
 
 try {
-    require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
-    include_file('core', 'authentification', 'php');
+	require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
+	include_file('core', 'authentification', 'php');
 
-    ajax::init();
+	ajax::init();
 
-    if (!isConnect()) {
-      throw new \Exception('{{401 - Accès non autorisé}}');
-    }
-    switch (init('action')){
-      case 'syncCubecoders':
-        if (!isConnect('admin')) {
-          throw new \Exception('{{401 - Accès non autorisé}}');
-        }
-        //todo : add syncCubecoders function
-        ajax::success();
-        break;
-    }
+	if (!isConnect('admin')) {
+		throw new Exception(__('401 - Accès non autorisé', __FILE__));
+	}
 
-    throw new Exception(__('Aucune méthode correspondante à', __FILE__) . ' : ' . init('action'));
-    /*     * *********Catch exeption*************** */
-}
-catch (Exception $e) {
-    ajax::error(displayException($e), $e->getCode());
+	// Synchronisation des instances de tous les serveurs AMP (bouton de la page du plugin)
+	if (init('action') == 'syncInstances') {
+		$result = cubecoders::syncAllServers();
+		if ($result['created'] > 0) {
+			$result['message'] = sprintf(__('%s instance(s) ajoutée(s)', __FILE__), $result['created']);
+		} else {
+			$result['message'] = __('Aucune nouvelle instance', __FILE__);
+		}
+		ajax::success($result);
+	}
+
+	throw new Exception(__('Aucune méthode correspondante à', __FILE__) . ' : ' . init('action'));
+	/*     * *********Catch exeption*************** */
+} catch (Exception $e) {
+	ajax::error(displayException($e), $e->getCode());
 }

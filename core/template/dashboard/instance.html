@@ -1,0 +1,72 @@
+<div class="eqLogic eqLogic-widget allowResize cubecoders-widget #custom_layout# #eqLogic_class# #class# #category#"
+	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
+	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
+	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-cc-panel="menu">
+	<!-- Widget instance AMP : état du serveur de jeu, commandes et ressources -->
+	<span class="statusCmd"></span>
+	<div class="widget-name">
+		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+		<span class="pull-right cursor" data-cc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
+	</div>
+	#part:core#
+	<div class="cc-body">
+		<div class="cc-panel cc-panel-menu">
+			<div class="cc-section">
+				<div class="cc-section-title">{{INSTANCE}} <span class="label label-default" data-cc-value="module"></span></div>
+				<div class="cc-section-body">
+					<div class="cc-grid">
+						<div class="cc-row"><span class="cc-label">{{État :}}</span> <span class="cc-value" data-cc-value="appStateText"></span></div>
+						<div class="cc-row"><span class="cc-label">{{Serveur :}}</span> <span class="cc-value cc-server-name"></span></div>
+					</div>
+					<div class="cc-row cc-actions">
+						<a class="btn btn-xs btn-success" data-cc-exec="start"><i class="fas fa-play"></i> {{Démarrer}}</a>
+						<a class="btn btn-xs btn-default" data-cc-exec="restart"><i class="fas fa-redo"></i> {{Redémarrer}}</a>
+						<a class="btn btn-xs btn-warning" data-cc-exec="stop" data-cc-confirm="confirmStop"><i class="fas fa-stop"></i> {{Arrêter}}</a>
+						<a class="btn btn-xs btn-danger" data-cc-exec="kill" data-cc-confirm="confirmKill"><i class="fas fa-skull"></i> {{Tuer}}</a>
+					</div>
+					#part:message#
+				</div>
+			</div>
+
+			<div class="cc-section cc-if-running">
+				<div class="cc-section-title">{{RESSOURCES}}</div>
+				<div class="cc-section-body cc-grid">
+					<div class="cc-row"><span class="cc-label">{{CPU :}}</span> <span class="cc-value"><span data-cc-value="cpu" data-cc-format="int"></span> %</span></div>
+					<div class="cc-row"><span class="cc-label">{{Joueurs :}}</span> <span class="cc-value"><span data-cc-value="users" data-cc-format="int"></span> / <span data-cc-value="usersMax" data-cc-format="int"></span></span></div>
+					<div class="cc-row"><span class="cc-label">{{Mémoire :}}</span> <span class="cc-value"><span data-cc-value="memory" data-cc-format="int"></span> / <span data-cc-value="memoryMax" data-cc-format="int"></span> {{Mo}}</span></div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="cc-i18n" hidden>
+		<span data-cc-text="noServer">{{Serveur AMP introuvable}}</span>
+	</div>
+	<script>
+		(function () {
+			'use strict';
+			var cc = window.cubecodersWidgets && window.cubecodersWidgets['#uid#'];
+			if (!cc) {
+				return;
+			}
+			/* Commandes proposées selon l'état AMP de l'application et l'activité de l'instance */
+			function updateActions() {
+				var allowed = cc.actionsFor(cc.state.appState, cc.state.running);
+				cc.qa('.cc-actions [data-cc-exec]').forEach(function (button) {
+					button.style.display = allowed.indexOf(button.getAttribute('data-cc-exec')) === -1 ? 'none' : '';
+				});
+			}
+			cc.on('appState', updateActions);
+			cc.on('running', updateActions);
+			/* Ressources affichées seulement quand l'instance tourne */
+			cc.on('running', function (value) {
+				cc.flag('running', cc.truthy(value) ? '1' : '0');
+			});
+			cc.ready(function () {
+				cc.qa('.cc-server-name').forEach(function (element) {
+					element.textContent = cc.data.server ? cc.data.server : cc.text('noServer');
+				});
+			});
+		})();
+	</script>
+	#part:footer#
+</div>

@@ -1,0 +1,25 @@
+{
+    "label": "{{Instance}}",
+    "description": "{{Instance de serveur de jeu gérée par AMP, créée par la synchronisation d'un serveur AMP.}}",
+    "widget": "instance",
+    "display": { "width": "320px", "height": "240px" },
+    "commands": [
+        { "logicalId": "appState", "name": "{{État}}", "type": "info", "subType": "numeric" },
+        { "logicalId": "appStateText", "name": "{{État (texte)}}", "type": "info", "subType": "string" },
+        { "logicalId": "running", "name": "{{Instance active}}", "type": "info", "subType": "binary" },
+        { "logicalId": "module", "name": "{{Module}}", "type": "info", "subType": "string" },
+        { "logicalId": "cpu", "name": "{{Charge CPU}}", "type": "info", "subType": "numeric", "unit": "%" },
+        { "logicalId": "memory", "name": "{{Mémoire utilisée}}", "type": "info", "subType": "numeric", "unit": "Mo" },
+        { "logicalId": "memoryMax", "name": "{{Mémoire maximum}}", "type": "info", "subType": "numeric", "unit": "Mo" },
+        { "logicalId": "users", "name": "{{Joueurs connectés}}", "type": "info", "subType": "numeric" },
+        { "logicalId": "usersMax", "name": "{{Joueurs maximum}}", "type": "info", "subType": "numeric" },
+        { "logicalId": "status", "name": "{{Statut}}", "type": "info", "subType": "string" },
+        { "logicalId": "msg", "name": "{{Message}}", "type": "info", "subType": "string", "repeatEvent": true },
+
+        { "logicalId": "refresh", "name": "{{Rafraîchir}}", "type": "action", "subType": "other", "local": "refresh" },
+        { "logicalId": "start", "name": "{{Démarrer}}", "type": "action", "subType": "other", "api": "Start", "success": "{{Démarrage en cours}}", "failure": "{{Impossible de démarrer l'instance}}" },
+        { "logicalId": "stop", "name": "{{Arrêter}}", "type": "action", "subType": "other", "api": "Stop", "success": "{{Arrêt en cours}}", "failure": "{{Impossible d'arrêter l'instance}}" },
+        { "logicalId": "restart", "name": "{{Redémarrer}}", "type": "action", "subType": "other", "api": "Restart", "success": "{{Redémarrage en cours}}", "failure": "{{Impossible de redémarrer l'instance}}" },
+        { "logicalId": "kill", "name": "{{Tuer}}", "type": "action", "subType": "other", "api": "Kill", "success": "{{Arrêt forcé en cours}}", "failure": "{{Impossible de tuer l'instance}}" }
+    ]
+}

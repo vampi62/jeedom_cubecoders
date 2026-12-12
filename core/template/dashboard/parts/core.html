@@ -1,0 +1,268 @@
+<!-- Socle commun des widgets cubecoders : styles, textes traduits et contrôleur JS.
+     Inclus en premier par chaque template de type (fragment "core"). -->
+<style>
+	.cubecoders-widget .cc-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
+	.cubecoders-widget[data-cc-footer="0"] .cc-body { bottom: 2px; }
+	.cubecoders-widget[data-cc-footer="0"] .cc-footer { display: none; }
+	.cubecoders-widget .cc-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
+	.cubecoders-widget .cc-footer i { margin-left: 8px; cursor: pointer; }
+	.cubecoders-widget .cc-panel { display: none; }
+	.cubecoders-widget[data-cc-panel="menu"] .cc-panel-menu { display: block; }
+	.cubecoders-widget .cc-section { margin: 6px 0; }
+	.cubecoders-widget .cc-section-title { cursor: pointer; font-weight: bold; }
+	.cubecoders-widget .cc-section-title:after { content: ' \25BE'; font-size: 0.8em; }
+	.cubecoders-widget .cc-section.cc-collapsed .cc-section-title:after { content: ' \25B8'; }
+	.cubecoders-widget .cc-section.cc-collapsed > .cc-section-body { display: none; }
+	.cubecoders-widget .cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 8px; }
+	.cubecoders-widget .cc-row { margin: 3px 0; }
+	.cubecoders-widget .cc-label { opacity: 0.8; }
+	.cubecoders-widget .cc-value { font-weight: bold; }
+	.cubecoders-widget .cc-actions .btn { margin: 1px; }
+	/* Visibilité selon l'état (attributs data-cc-* posés sur la racine du widget) */
+	.cubecoders-widget:not([data-cc-running="1"]) .cc-if-running,
+	.cubecoders-widget:not([data-cc-status="OK"]) .cc-if-ok,
+	.cubecoders-widget:not([data-cc-status="NOK"]) .cc-if-nok,
+	.cubecoders-widget:not([data-cc-msg="1"]) .cc-if-msg { display: none !important; }
+</style>
+<div class="cc-data" hidden data-json="#cc_data#"></div>
+<div class="cc-i18n" hidden>
+	<span data-cc-text="valueOf">{{Valeur du :}}</span>
+	<span data-cc-text="yes">{{oui}}</span>
+	<span data-cc-text="no">{{non}}</span>
+	<span data-cc-text="confirmStop">{{Arrêter l'instance ?}}</span>
+	<span data-cc-text="confirmKill">{{Forcer l'arrêt de l'instance ?}}</span>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var UID = '#uid#';
+		var registry = window.cubecodersWidgets = window.cubecodersWidgets || {};
+		// Nettoyage des widgets qui ne sont plus affichés
+		Object.keys(registry).forEach(function (uid) {
+			if (!document.querySelector('.cubecoders-widget[data-eqLogic_uid="' + uid + '"]')) {
+				delete registry[uid];
+			}
+		});
+		// La racine est recherchée à chaque fois : le core peut la remplacer lors d'un rafraîchissement.
+		function root() {
+			return document.querySelector('.cubecoders-widget[data-eqLogic_uid="' + UID + '"]');
+		}
+		var first = root();
+		if (!first) {
+			return;
+		}
+		var data = {};
+		try {
+			data = JSON.parse(first.querySelector('.cc-data').getAttribute('data-json'));
+		} catch (error) {
+			console.error('cubecoders : données du widget invalides', error);
+		}
+		data.cmds = data.cmds || {};
+		var handlers = {};
+		var readyCallbacks = [];
+		var TRUE_VALUES = ['1', 'true', 'on', 'yes'];
+		/* Commandes proposées selon l'état de l'application (ApplicationState AMP) ; état absent : aucune */
+		var ACTIONS = {
+			'0': ['start'],
+			'5': ['kill'],
+			'7': ['kill'],
+			'10': ['kill'],
+			'20': ['stop', 'restart', 'kill'],
+			'30': ['kill'],
+			'40': ['kill'],
+			'45': ['kill'],
+			'50': ['start', 'kill'],
+			'100': ['start', 'kill']
+		};
+
+		var cc = {
+			uid: UID,
+			data: data,
+			state: {},
+			root: root,
+			q: function (selector) {
+				var element = root();
+				return element ? element.querySelector(selector) : null;
+			},
+			qa: function (selector) {
+				var element = root();
+				return element ? Array.prototype.slice.call(element.querySelectorAll(selector)) : [];
+			},
+			text: function (key) {
+				var element = cc.q('.cc-i18n [data-cc-text="' + key + '"]');
+				return element ? element.textContent.trim() : key;
+			},
+			cmdId: function (logicalId) {
+				return data.cmds[logicalId] ? data.cmds[logicalId].id : null;
+			},
+			/* Exécute une commande action par son id Jeedom (confirmation optionnelle : clé de texte) */
+			execId: function (id, confirmKey) {
+				if (!id) {
+					return false;
+				}
+				var run = function () { jeedom.cmd.execute({id: id}); };
+				if (confirmKey) {
+					cc.confirm(cc.text(confirmKey), run);
+				} else {
+					run();
+				}
+				return true;
+			},
+			/* Exécute une commande action de l'équipement */
+			exec: function (logicalId, confirmKey) {
+				var id = cc.cmdId(logicalId);
+				if (!id) {
+					console.warn('cubecoders : commande inconnue ' + logicalId);
+					return false;
+				}
+				return cc.execId(id, confirmKey);
+			},
+			/* Commandes d'instance (start, stop, restart, kill) proposées pour un état AMP ;
+			   instance arrêtée (running connu et faux) : seul le démarrage, assuré par le contrôleur */
+			actionsFor: function (state, running) {
+				if (running !== undefined && running !== null && String(running) !== '' && !cc.truthy(running)) {
+					return ['start'];
+				}
+				var key = String(parseInt(state, 10));
+				return ACTIONS.hasOwnProperty(key) ? ACTIONS[key] : [];
+			},
+			/* Abonnement à la valeur d'une clé ('*' : toute modification) */
+			on: function (key, callback) {
+				(handlers[key] = handlers[key] || []).push(callback);
+			},
+			set: function (key, value, options) {
+				options = options || {};
+				cc.state[key] = value;
+				cc.qa('[data-cc-value="' + key + '"]').forEach(function (element) {
+					element.textContent = cc.format(value, element.getAttribute('data-cc-format'));
+					if (options.collectDate) {
+						element.setAttribute('title', cc.text('valueOf') + ' ' + options.collectDate);
+					}
+				});
+				(handlers[key] || []).concat(handlers['*'] || []).forEach(function (callback) {
+					try {
+						callback(value, options, key);
+					} catch (error) {
+						console.error('cubecoders : ' + key, error);
+					}
+				});
+			},
+			/* Attribut d'état posé sur la racine (data-cc-<nom>), utilisé par le CSS */
+			flag: function (name, value) {
+				var element = root();
+				if (element) {
+					element.setAttribute('data-cc-' + name, value === undefined || value === null ? '' : String(value));
+				}
+			},
+			truthy: function (value) {
+				if (value === true) {
+					return true;
+				}
+				var text = String(value === undefined || value === null ? '' : value).trim().toLowerCase();
+				if (TRUE_VALUES.indexOf(text) !== -1) {
+					return true;
+				}
+				var number = parseFloat(text);
+				return !isNaN(number) && number > 0;
+			},
+			format: function (value, format) {
+				var number = parseFloat(value);
+				switch (format) {
+					case 'int': return isNaN(number) ? '-' : String(Math.round(number));
+					case 'bool': return cc.truthy(value) ? cc.text('yes') : cc.text('no');
+					default: return (value === undefined || value === null || value === '') ? '-' : String(value);
+				}
+			},
+			confirm: function (message, callback) {
+				if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.confirm === 'function') {
+					jeeDialog.confirm(message, function (result) {
+						if (result) {
+							callback();
+						}
+					});
+				} else if (window.confirm(message)) {
+					callback();
+				}
+			},
+			/* Relie une commande info Jeedom (id) à une clé du widget */
+			bindCmd: function (cmdId, key) {
+				if (!cmdId) {
+					return;
+				}
+				jeedom.cmd.addUpdateFunction(cmdId, function (_options) {
+					// '#uid#' rend cette fonction unique par affichage du widget (dédoublonnage du core)
+					var widget = window.cubecodersWidgets && window.cubecodersWidgets['#uid#'];
+					if (widget) {
+						widget.set(key, _options.display_value, _options);
+					}
+				});
+			},
+			/* Fonction exécutée par start(), une fois tout le widget présent dans la page */
+			ready: function (callback) {
+				readyCallbacks.push(callback);
+			},
+			/* Dernière étape (part footer) : liaisons, abonnements et valeurs initiales */
+			start: function () {
+				bindDom();
+				readyCallbacks.forEach(function (callback) {
+					try {
+						callback();
+					} catch (error) {
+						console.error('cubecoders', error);
+					}
+				});
+				var infos = Object.keys(data.cmds).filter(function (logicalId) {
+					return data.cmds[logicalId].type === 'info';
+				});
+				infos.forEach(function (logicalId) {
+					cc.bindCmd(data.cmds[logicalId].id, logicalId);
+				});
+				infos.forEach(function (logicalId) {
+					cc.set(logicalId, data.cmds[logicalId].value, {collectDate: data.cmds[logicalId].collectDate, initial: true});
+				});
+				cc.flag('panel', 'menu');
+			}
+		};
+		registry[UID] = cc;
+
+		/* Liaisons des éléments du widget (appelée par start) */
+		function bindDom() {
+			/* ---- Boutons d'action : data-cc-exec (logicalId), data-cc-confirm (clé du texte de confirmation) ---- */
+			cc.qa('[data-cc-exec]').forEach(function (element) {
+				element.addEventListener('click', function () {
+					cc.exec(element.getAttribute('data-cc-exec'), element.getAttribute('data-cc-confirm'));
+				});
+			});
+
+			/* ---- Sections repliables ---- */
+			cc.qa('.cc-section-title').forEach(function (title) {
+				title.addEventListener('click', function () {
+					title.closest('.cc-section').classList.toggle('cc-collapsed');
+				});
+			});
+
+			/* ---- Panneaux : une icône par panneau présent, barre masquée s'il n'y en a qu'un ---- */
+			var panels = 0;
+			cc.qa('[data-cc-show-panel]').forEach(function (element) {
+				var name = element.getAttribute('data-cc-show-panel');
+				if (!cc.q('.cc-panel-' + name)) {
+					element.style.display = 'none';
+					return;
+				}
+				panels++;
+				element.addEventListener('click', function () {
+					cc.flag('panel', name);
+				});
+			});
+			cc.flag('footer', panels > 1 ? '1' : '0');
+		}
+
+		/* ---- États communs ---- */
+		cc.on('status', function (value) {
+			cc.flag('status', String(value || '').toUpperCase());
+		});
+		cc.on('msg', function (value) {
+			cc.flag('msg', String(value || '').trim() === '' ? '0' : '1');
+		});
+	})();
+</script>

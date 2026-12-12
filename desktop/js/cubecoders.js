@@ -14,64 +14,60 @@
 * along with Jeedom. If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* Permet la réorganisation des commandes dans l'équipement */
-$("#table_cmd").sortable({
-  axis: "y",
-  cursor: "move",
-  items: ".cmd",
-  placeholder: "ui-state-highlight",
-  tolerance: "intersect",
-  forcePlaceholderSize: true
-})
-
-$('#in_searchEqlogic2').off('keyup').keyup(function () {
-  var search = $(this).value().toLowerCase();
-  search = search.normalize('NFD').replace(/[\u0300-\u036f]/g, "")
-  if(search == ''){
-    $('.eqLogicDisplayCard.second').show();
-    $('.eqLogicThumbnailContainer.second').packery();
-    return;
-  }
-  $('.eqLogicDisplayCard.second').hide();
-  $('.eqLogicDisplayCard.second .name').each(function(){
-    var text = $(this).text().toLowerCase();
-    text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, "")
-    if(text.indexOf(search) >= 0){
-      $(this).closest('.eqLogicDisplayCard.second').show();
-    }
-  });
-  $('.eqLogicThumbnailContainer.second').packery();
-});
-$('#bt_resetEqlogicSearch2').on('click', function () {
-  $('#in_searchEqlogic2').val('')
-  $('#in_searchEqlogic2').keyup()
-})
-
-$('.eqLogicAttr[data-l1key=configuration][data-l2key=type]').on('change',function(){
-	if ($(this).value() == 'account') {
-		$('#div_loginGithub').show();
-		$('#div_tokenGithub').show();
-	} else {
-		$('#div_loginGithub').hide();
-		$('#div_tokenGithub').hide();
-	}
-});
-
-// fonction executée par jeedom lors de l'affichage des details d'un eqlogic
+/* Appelée par le core à l'affichage d'un équipement : champs selon le type (serveur AMP ou instance) */
 function printEqLogic(_eqLogic) {
-	if (!isset(_eqLogic)) {
-		var _eqLogic = {configuration: {}};
-	}
-	if (!isset(_eqLogic.configuration)) {
-		_eqLogic.configuration = {};
-	}
-	if (_eqLogic.configuration.type=="server") {
-    $(".forserverinput").show();
-	}
-	if (_eqLogic.configuration.type=="instance") {
-    $(".forserverinput").hide();
-	}
+  var configuration = _eqLogic.configuration || {}
+  var type = configuration.type || 'server'
+  var select = document.querySelector('.eqLogicAttr[data-l1key="configuration"][data-l2key="type"]')
+  if (select) {
+    select.value = type
+  }
+  document.querySelectorAll('.cubecodersServer').forEach(function(element) {
+    element.style.display = (type === 'server') ? '' : 'none'
+  })
+  document.querySelectorAll('.cubecodersInstance').forEach(function(element) {
+    element.style.display = (type === 'instance') ? '' : 'none'
+  })
+  var link = document.getElementById('a_cubecodersServer')
+  if (link) {
+    var serverName = (typeof cubecodersServers !== 'undefined') ? cubecodersServers[configuration.serverId] : undefined
+    link.textContent = serverName ? serverName : '{{Serveur introuvable}}'
+    link.setAttribute('href', serverName ? 'index.php?v=d&m=' + eqType + '&p=' + eqType + '&id=' + configuration.serverId : '#')
+  }
 }
+
+/* Synchronisation des instances de tous les serveurs AMP : création des équipements manquants */
+function cubecodersSyncInstances() {
+  jeedomUtils.showAlert({message: '{{Synchronisation des instances en cours...}}', level: 'info'})
+  var form = new FormData()
+  form.append('action', 'syncInstances')
+  fetch('plugins/cubecoders/core/ajax/cubecoders.ajax.php', {method: 'POST', body: form, credentials: 'same-origin'})
+    .then(function(response) {
+      return response.json()
+    })
+    .then(function(answer) {
+      if (answer.state !== 'ok') {
+        jeedomUtils.showAlert({message: answer.result, level: 'danger'})
+        return
+      }
+      var result = answer.result || {}
+      var errors = Array.isArray(result.errors) ? result.errors : []
+      var message = result.message + (errors.length > 0 ? '<br>' + errors.join('<br>') : '')
+      jeedomUtils.showAlert({message: message, level: errors.length > 0 ? 'warning' : 'success'})
+      if (result.created > 0) {
+        jeedomUtils.loadPage('index.php?v=d&m=' + eqType + '&p=' + eqType)
+      }
+    })
+    .catch(function(error) {
+      jeedomUtils.showAlert({message: '{{Erreur lors de la synchronisation des instances}} : ' + error, level: 'danger'})
+    })
+}
+
+document.getElementById('div_pageContainer').addEventListener('click', function(event) {
+  if (event.target.closest('#bt_cubecodersSync')) {
+    cubecodersSyncInstances()
+  }
+})
 
 /* Fonction permettant l'affichage des commandes dans l'équipement */
 function addCmdToTable(_cmd) {
@@ -96,6 +92,7 @@ function addCmdToTable(_cmd) {
   tr += '</select>'
   tr += '</td>'
   tr += '<td>'
+  tr += '<span class="cmdAttr" data-l1key="logicalId" style="font-size:0.85em;opacity:0.7;"></span><br>'
   tr += '<span class="type" type="' + init(_cmd.type) + '">' + jeedom.cmd.availableType() + '</span>'
   tr += '<span class="subType" subType="' + init(_cmd.subType) + '"></span>'
   tr += '</td>'
@@ -106,53 +103,31 @@ function addCmdToTable(_cmd) {
   tr += '<div style="margin-top:7px;">'
   tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="configuration" data-l2key="minValue" placeholder="{{Min}}" title="{{Min}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
   tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="configuration" data-l2key="maxValue" placeholder="{{Max}}" title="{{Max}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
-  tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="unite" placeholder="Unité" title="{{Unité}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
+  tr += '<input class="tooltips cmdAttr form-control input-sm" data-l1key="unite" placeholder="{{Unité}}" title="{{Unité}}" style="width:30%;max-width:80px;display:inline-block;margin-right:2px;">'
   tr += '</div>'
   tr += '</td>'
-  tr += '<td>';
-  tr += '<span class="cmdAttr" data-l1key="htmlstate"></span>'; 
-  tr += '</td>';
+  tr += '<td>'
+  tr += '<span class="cmdAttr" data-l1key="htmlstate"></span>'
+  tr += '</td>'
   tr += '<td>'
   if (is_numeric(_cmd.id)) {
     tr += '<a class="btn btn-default btn-xs cmdAction" data-action="configure"><i class="fas fa-cogs"></i></a> '
-    tr += '<a class="btn btn-default btn-xs cmdAction" data-action="test"><i class="fas fa-rss"></i> Tester</a>'
+    tr += '<a class="btn btn-default btn-xs cmdAction" data-action="test"><i class="fas fa-rss"></i> {{Tester}}</a>'
   }
   tr += '<i class="fas fa-minus-circle pull-right cmdAction cursor" data-action="remove" title="{{Supprimer la commande}}"></i></td>'
   tr += '</tr>'
-  $('#table_cmd tbody').append(tr)
-  var tr = $('#table_cmd tbody tr').last()
+  document.getElementById('table_cmd').getElementsByTagName('tbody')[0].insertAdjacentHTML('beforeend', tr)
+  tr = document.querySelectorAll('#table_cmd tbody tr').last()
   jeedom.eqLogic.buildSelectCmd({
-    id:  $('.eqLogicAttr[data-l1key=id]').value(),
+    id: document.querySelector('.eqLogicAttr[data-l1key=id]').value,
     filter: {type: 'info'},
-    error: function (error) {
-      $('#div_alert').showAlert({message: error.message, level: 'danger'})
+    error: function(error) {
+      jeedomUtils.showAlert({message: error.message, level: 'danger'})
     },
-    success: function (result) {
-      tr.find('.cmdAttr[data-l1key=value]').append(result)
-      tr.setValues(_cmd, '.cmdAttr')
+    success: function(result) {
+      tr.querySelector('.cmdAttr[data-l1key=value]').insertAdjacentHTML('beforeend', result)
+      tr.setJeeValues(_cmd, '.cmdAttr')
       jeedom.cmd.changeType(tr, init(_cmd.subType))
     }
   })
 }
-
-$('.eqLogicAction[data-action=discover]').on('click', function (e) {
-	$.ajax({// fonction permettant de faire de l'ajax
-		type: "POST", // methode de transmission des données au fichier php
-		url: "plugins/cubecoders/core/ajax/cubecoders.ajax.php", // url du fichier php
-		data: {
-			action: "syncCubecoders"
-		},
-		dataType: 'json',
-		error: function (request, status, error) {
-			handleAjaxError(request, status, error);
-		},
-		success: function (data) { // si l'appel a bien fonctionné
-			if (data.state != 'ok') {
-				$('#div_alert').showAlert({message: data.result, level: 'danger'});
-				return;
-			}
-			$('#div_alert').showAlert({message: '{{Synchronisation réussie}}', level: 'success'});
-			location.reload();
-	  }
-	});
-});

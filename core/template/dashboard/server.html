@@ -1,0 +1,154 @@
+<div class="eqLogic eqLogic-widget allowResize cubecoders-widget #custom_layout# #eqLogic_class# #class# #category#"
+	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
+	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
+	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-cc-panel="menu">
+	<!-- Widget serveur AMP : connexion au contrôleur et vue d'ensemble de ses instances -->
+	<span class="statusCmd"></span>
+	<div class="widget-name">
+		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+		<span class="pull-right cursor" data-cc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
+	</div>
+	#part:core#
+	<style>
+		.cubecoders-widget table.cc-instances { margin: 0; }
+		.cubecoders-widget table.cc-instances th,
+		.cubecoders-widget table.cc-instances td { padding: 3px 5px; text-align: left; vertical-align: middle; }
+		.cubecoders-widget table.cc-instances td.cc-empty { text-align: center; opacity: 0.7; }
+		.cubecoders-widget table.cc-instances .cc-module { display: block; font-size: 0.85em; opacity: 0.7; }
+		.cubecoders-widget table.cc-instances td.cc-actions { white-space: nowrap; text-align: right; }
+	</style>
+	<div class="cc-body">
+		<div class="cc-panel cc-panel-menu">
+			<div class="cc-section">
+				<div class="cc-section-title">{{SERVEUR AMP}}</div>
+				<div class="cc-section-body">
+					<div class="cc-grid">
+						<div class="cc-row">
+							<span class="cc-label">{{Connexion :}}</span>
+							<i class="fas fa-check text-success cc-if-ok"></i>
+							<i class="fas fa-times text-danger cc-if-nok"></i>
+						</div>
+						<div class="cc-row">
+							<span class="cc-label">{{Instances démarrées :}}</span>
+							<span class="cc-value"><span data-cc-value="running" data-cc-format="int"></span> / <span data-cc-value="instances" data-cc-format="int"></span></span>
+						</div>
+					</div>
+					#part:message#
+					<div class="cc-row">
+						<a class="btn btn-xs btn-default" data-cc-exec="sync" title="{{Créer les équipements des nouvelles instances}}"><i class="fas fa-sync-alt"></i> {{Synchroniser les instances}}</a>
+					</div>
+				</div>
+			</div>
+
+			<div class="cc-section">
+				<div class="cc-section-title">{{INSTANCES}}</div>
+				<div class="cc-section-body">
+					<table class="table table-condensed table-bordered table-striped cc-instances">
+						<thead>
+							<tr><th>{{Instance}}</th><th>{{État}}</th><th>{{Joueurs}}</th><th></th></tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+	</div>
+	<!-- Ligne d'une instance (data-cc-field : logicalId de la commande info de l'instance affichée) -->
+	<template class="cc-instance-row">
+		<tr>
+			<td><span class="cc-name"></span><span class="cc-module" data-cc-field="module"></span></td>
+			<td><span data-cc-field="appStateText"></span></td>
+			<td><span data-cc-field="users" data-cc-format="int"></span> / <span data-cc-field="usersMax" data-cc-format="int"></span></td>
+			<td class="cc-actions">
+				<a class="btn btn-xs btn-success" data-cc-action="start" title="{{Démarrer}}"><i class="fas fa-play"></i></a>
+				<a class="btn btn-xs btn-default" data-cc-action="restart" title="{{Redémarrer}}"><i class="fas fa-redo"></i></a>
+				<a class="btn btn-xs btn-warning" data-cc-action="stop" data-cc-confirm="confirmStop" title="{{Arrêter}}"><i class="fas fa-stop"></i></a>
+				<a class="btn btn-xs btn-danger" data-cc-action="kill" data-cc-confirm="confirmKill" title="{{Tuer}}"><i class="fas fa-skull"></i></a>
+			</td>
+		</tr>
+	</template>
+	<div class="cc-i18n" hidden>
+		<span data-cc-text="noInstance">{{Aucune instance : synchronisez le serveur pour les créer}}</span>
+	</div>
+	<script>
+		(function () {
+			'use strict';
+			var cc = window.cubecodersWidgets && window.cubecodersWidgets['#uid#'];
+			if (!cc) {
+				return;
+			}
+			var instances = Array.isArray(cc.data.instances) ? cc.data.instances : [];
+			var FIELDS = ['appState', 'appStateText', 'running', 'module', 'users', 'usersMax'];
+
+			/* Clé d'une commande d'instance dans le widget du serveur */
+			function key(instance, logicalId) {
+				return 'i' + instance.eqId + '.' + logicalId;
+			}
+			/* Commandes de la ligne proposées selon l'état AMP et l'activité de l'instance */
+			function updateActions(instance) {
+				var allowed = cc.actionsFor(cc.state[key(instance, 'appState')], cc.state[key(instance, 'running')]);
+				cc.qa('tr[data-cc-instance="' + instance.eqId + '"] [data-cc-action]').forEach(function (button) {
+					button.style.display = allowed.indexOf(button.getAttribute('data-cc-action')) === -1 ? 'none' : '';
+				});
+			}
+			function buildRows() {
+				var tbody = cc.q('.cc-instances tbody');
+				var template = cc.q('template.cc-instance-row');
+				if (!tbody || !template) {
+					return;
+				}
+				tbody.innerHTML = '';
+				if (instances.length === 0) {
+					var emptyRow = document.createElement('tr');
+					var emptyCell = document.createElement('td');
+					emptyCell.colSpan = 4;
+					emptyCell.className = 'cc-empty';
+					emptyCell.textContent = cc.text('noInstance');
+					emptyRow.appendChild(emptyCell);
+					tbody.appendChild(emptyRow);
+					return;
+				}
+				instances.forEach(function (instance) {
+					var row = template.content.firstElementChild.cloneNode(true);
+					row.setAttribute('data-cc-instance', instance.eqId);
+					row.querySelector('.cc-name').textContent = instance.name;
+					row.querySelectorAll('[data-cc-field]').forEach(function (element) {
+						element.setAttribute('data-cc-value', key(instance, element.getAttribute('data-cc-field')));
+					});
+					row.querySelectorAll('[data-cc-action]').forEach(function (button) {
+						var cmd = instance.cmds ? instance.cmds[button.getAttribute('data-cc-action')] : null;
+						if (!cmd) {
+							button.remove();
+							return;
+						}
+						button.addEventListener('click', function () {
+							cc.execId(cmd.id, button.getAttribute('data-cc-confirm'));
+						});
+					});
+					tbody.appendChild(row);
+				});
+			}
+
+			cc.ready(function () {
+				buildRows();
+				instances.forEach(function (instance) {
+					['appState', 'running'].forEach(function (logicalId) {
+						cc.on(key(instance, logicalId), function () {
+							updateActions(instance);
+						});
+					});
+					FIELDS.forEach(function (logicalId) {
+						var cmd = instance.cmds ? instance.cmds[logicalId] : null;
+						if (!cmd) {
+							return;
+						}
+						cc.bindCmd(cmd.id, key(instance, logicalId));
+						cc.set(key(instance, logicalId), cmd.value, {collectDate: cmd.collectDate, initial: true});
+					});
+					updateActions(instance);
+				});
+			});
+		})();
+	</script>
+	#part:footer#
+</div>

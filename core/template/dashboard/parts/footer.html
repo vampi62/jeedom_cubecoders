@@ -1,0 +1,14 @@
+<!-- Fragment commun : barre de navigation entre panneaux (masquée s'il n'y en a qu'un), puis démarrage du widget.
+     Doit être le dernier élément du template (start() lie tous les éléments). -->
+<div class="cc-footer">
+	<i class="fas fa-bars" data-cc-show-panel="menu" title="{{Menu}}"></i>
+</div>
+<script>
+	(function () {
+		'use strict';
+		var cc = window.cubecodersWidgets && window.cubecodersWidgets['#uid#'];
+		if (cc) {
+			cc.start();
+		}
+	})();
+</script>

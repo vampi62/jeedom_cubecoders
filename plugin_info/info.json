@@ -11,7 +11,7 @@
 	},
 	"licence": "AGPL",
 	"author": "vampi62",
-	"require": "4.2.0",
+	"require": "4.4.0",
 	"category": "monitoring",
 	"hasDependency": false,
 	"hasOwnDeamon": false,
