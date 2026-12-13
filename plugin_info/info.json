@@ -9,7 +9,7 @@
 		"it_IT": "collegare un server cubecoders a jeedom",
 		"pt_PT": "ligar um servidor cubecoders ao jeedom"
 	},
-	"licence": "AGPL",
+	"licence": "GPL",
 	"author": "vampi62",
 	"require": "4.4.0",
 	"category": "monitoring",
