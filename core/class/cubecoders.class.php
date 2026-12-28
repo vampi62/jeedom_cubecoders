@@ -798,6 +798,19 @@ class cubecoders extends eqLogic {
     return $data;
   }
 
+  /**
+   * Adresse du contrôleur JS du widget, servi par le core comme les autres JS de plugin.
+   * L'empreinte du fichier dans l'adresse renouvelle le cache du navigateur après une mise à jour.
+   */
+  private static function getWidgetScriptUrl($_version) {
+    $file = 'plugins/' . __CLASS__ . '/core/template/' . $_version . '/' . __CLASS__ . '.js';
+    $path = __DIR__ . '/../template/' . $_version . '/' . __CLASS__ . '.js';
+    if (!file_exists($path)) {
+      return '';
+    }
+    return 'core/php/getResource.php?file=' . $file . '&md5=' . md5_file($path) . '&lang=' . translate::getLanguage();
+  }
+
   public function toHtml($_version = 'dashboard') {
     $replace = $this->preToHtml($_version);
     if (!is_array($replace)) {
@@ -808,6 +821,7 @@ class cubecoders extends eqLogic {
     // template vide (version mobile...) : template_replace bascule sur le rendu standard du core
     $template = self::loadWidgetTemplate($version, isset($definition['widget']) ? $definition['widget'] : '');
     $replace['#eqLogic_class#'] = 'eqLogic_layout_default';
+    $replace['#cc_js#'] = self::getWidgetScriptUrl($version);
     // en dernier : le contenu des données n'est plus modifié par les autres remplacements
     $replace['#cc_data#'] = htmlspecialchars(json_encode($this->getWidgetData(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), ENT_QUOTES, 'UTF-8');
     return $this->postToHtml($_version, template_replace($replace, $template));

@@ -1,12 +1,12 @@
-<div class="eqLogic eqLogic-widget allowResize cubecoders-widget #custom_layout# #eqLogic_class# #class# #category#"
+<div class="eqLogic eqLogic-widget text-center allowResize cubecoders-widget #custom_layout# #eqLogic_class# #class# #category#"
 	style="width:#width#; height:#height#; min-height:150px; min-width:140px; position:relative; #style#"
 	data-eqType="#eqType#" data-eqLogic_id="#id#" data-eqLogic_uid="#uid#" data-version="#version#"
 	data-translate-category="#translate_category#" data-category="#category#" data-tags="#tags#" data-cc-panel="menu">
 	<!-- Widget instance AMP : état du serveur de jeu, commandes et ressources -->
 	<span class="statusCmd"></span>
 	<div class="widget-name">
+		<span class="cmd refresh pull-right cursor" data-cmd_id="#refresh_id#" data-cc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
 		<a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
-		<span class="pull-right cursor" data-cc-exec="refresh" title="{{Rafraîchir}}"><i class="fas fa-sync"></i></span>
 	</div>
 	#part:core#
 	<div class="cc-body">
@@ -41,32 +41,5 @@
 	<div class="cc-i18n" hidden>
 		<span data-cc-text="noServer">{{Serveur AMP introuvable}}</span>
 	</div>
-	<script>
-		(function () {
-			'use strict';
-			var cc = window.cubecodersWidgets && window.cubecodersWidgets['#uid#'];
-			if (!cc) {
-				return;
-			}
-			/* Commandes proposées selon l'état AMP de l'application et l'activité de l'instance */
-			function updateActions() {
-				var allowed = cc.actionsFor(cc.state.appState, cc.state.running);
-				cc.qa('.cc-actions [data-cc-exec]').forEach(function (button) {
-					button.style.display = allowed.indexOf(button.getAttribute('data-cc-exec')) === -1 ? 'none' : '';
-				});
-			}
-			cc.on('appState', updateActions);
-			cc.on('running', updateActions);
-			/* Ressources affichées seulement quand l'instance tourne */
-			cc.on('running', function (value) {
-				cc.flag('running', cc.truthy(value) ? '1' : '0');
-			});
-			cc.ready(function () {
-				cc.qa('.cc-server-name').forEach(function (element) {
-					element.textContent = cc.data.server ? cc.data.server : cc.text('noServer');
-				});
-			});
-		})();
-	</script>
 	#part:footer#
 </div>
