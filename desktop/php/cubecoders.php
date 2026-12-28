@@ -21,7 +21,7 @@ $serverNames = array();
 foreach ($servers as $server) {
 	$serverNames[$server->getId()] = $server->getName();
 }
-sendVarToJS('cubecodersServers', (object) $serverNames);
+sendVarToJS('cubecodersServers', $serverNames);
 
 /* Vignette d'un équipement (le libellé indique le type ou le serveur de l'instance en affichage tableau) */
 if (!function_exists('cubecodersDisplayCard')) {
