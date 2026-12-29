@@ -1,0 +1,34 @@
+<!-- Socle commun des widgets cubecoders : styles, données et textes traduits.
+     Inclus en premier par chaque template de type (fragment "core"). Le JavaScript est dans ../cubecoders.js -->
+<style>
+	.cubecoders-widget .cc-body { position: absolute; top: 28px; bottom: 24px; left: 0; right: 0; overflow: auto; padding: 0 6px; text-align: center; }
+	.cubecoders-widget[data-cc-footer="0"] .cc-body { bottom: 2px; }
+	.cubecoders-widget[data-cc-footer="0"] .cc-footer { display: none; }
+	.cubecoders-widget .cc-footer { position: absolute; bottom: 0; left: 0; right: 0; height: 22px; text-align: right; padding-right: 6px; }
+	.cubecoders-widget .cc-footer i { margin-left: 8px; cursor: pointer; }
+	.cubecoders-widget .cc-panel { display: none; }
+	.cubecoders-widget[data-cc-panel="menu"] .cc-panel-menu { display: block; }
+	.cubecoders-widget .cc-section { margin: 6px 0; }
+	.cubecoders-widget .cc-section-title { cursor: pointer; font-weight: bold; }
+	.cubecoders-widget .cc-section-title:after { content: ' \25BE'; font-size: 0.8em; }
+	.cubecoders-widget .cc-section.cc-collapsed .cc-section-title:after { content: ' \25B8'; }
+	.cubecoders-widget .cc-section.cc-collapsed > .cc-section-body { display: none; }
+	.cubecoders-widget .cc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0 8px; }
+	.cubecoders-widget .cc-row { margin: 3px 0; }
+	.cubecoders-widget .cc-label { opacity: 0.8; }
+	.cubecoders-widget .cc-value { font-weight: bold; }
+	.cubecoders-widget .cc-actions .btn { margin: 1px; }
+	/* Visibilité selon l'état (attributs data-cc-* posés sur la racine du widget) */
+	.cubecoders-widget:not([data-cc-running="1"]) .cc-if-running,
+	.cubecoders-widget:not([data-cc-status="OK"]) .cc-if-ok,
+	.cubecoders-widget:not([data-cc-status="NOK"]) .cc-if-nok,
+	.cubecoders-widget:not([data-cc-msg="1"]) .cc-if-msg { display: none !important; }
+</style>
+<div class="cc-data" hidden data-json="#cc_data#"></div>
+<div class="cc-i18n" hidden>
+	<span data-cc-text="valueOf">{{Valeur du :}}</span>
+	<span data-cc-text="yes">{{oui}}</span>
+	<span data-cc-text="no">{{non}}</span>
+	<span data-cc-text="confirmStop">{{Arrêter l'instance ?}}</span>
+	<span data-cc-text="confirmKill">{{Forcer l'arrêt de l'instance ?}}</span>
+</div>

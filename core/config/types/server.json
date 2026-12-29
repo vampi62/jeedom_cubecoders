@@ -1,0 +1,15 @@
+{
+    "label": "{{Serveur AMP}}",
+    "description": "{{Contrôleur AMP (ADS) : connexion au panel, état global et synchronisation des instances de serveurs de jeux.}}",
+    "widget": "server",
+    "display": { "width": "420px", "height": "300px" },
+    "commands": [
+        { "logicalId": "status", "name": "{{Statut}}", "type": "info", "subType": "string" },
+        { "logicalId": "msg", "name": "{{Message}}", "type": "info", "subType": "string", "repeatEvent": true },
+        { "logicalId": "instances", "name": "{{Nombre d'instances}}", "type": "info", "subType": "numeric" },
+        { "logicalId": "running", "name": "{{Instances démarrées}}", "type": "info", "subType": "numeric" },
+
+        { "logicalId": "refresh", "name": "{{Rafraîchir}}", "type": "action", "subType": "other", "local": "refresh" },
+        { "logicalId": "sync", "name": "{{Synchroniser les instances}}", "type": "action", "subType": "other", "local": "sync" }
+    ]
+}

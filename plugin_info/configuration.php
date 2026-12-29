@@ -3,7 +3,7 @@
 *
 * Jeedom is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
-* the Free Software Foundation, either version 3 of the License, or
+* the Free Software Foundation, either version 2 of the License, or
 * (at your option) any later version.
 *
 * Jeedom is distributed in the hope that it will be useful,
@@ -23,17 +23,30 @@ if (!isConnect()) {
 }
 ?>
 
+<form class="form-horizontal">
+  <fieldset>
+    <div class="alert alert-info">
+      {{Fréquence de rafraîchissement des serveurs AMP : activez la fonctionnalité "cron" (toutes les minutes) ou "cron5" (toutes les 5 minutes) dans la section Fonctionnalités de cette page. Une seule des deux peut être active.}}
+    </div>
+  </fieldset>
+</form>
 <script>
-  document.querySelector('input[data-l1key="functionality::cron::enable"]').addEventListener('change', function(e) {
-    if (e.target.checked) {
-      document.querySelector('input[data-l1key="functionality::cron5::enable"]').checked = false;
-      console.log('test');
+  /* cron et cron5 rafraîchissent les mêmes serveurs : une seule fréquence à la fois */
+  (function() {
+    var cron = document.querySelector('input[data-l1key="functionality::cron::enable"]')
+    var cron5 = document.querySelector('input[data-l1key="functionality::cron5::enable"]')
+    if (!cron || !cron5) {
+      return
     }
-  });
-  document.querySelector('input[data-l1key="functionality::cron5::enable"]').addEventListener('change', function(e) {
-    if (e.target.checked) {
-      document.querySelector('input[data-l1key="functionality::cron::enable"]').checked = false;
-      console.log('test');
-    }
-  });
+    cron.addEventListener('change', function(event) {
+      if (event.target.checked) {
+        cron5.checked = false
+      }
+    })
+    cron5.addEventListener('change', function(event) {
+      if (event.target.checked) {
+        cron.checked = false
+      }
+    })
+  })()
 </script>

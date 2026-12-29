@@ -3,7 +3,7 @@
  *
  * Jeedom is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
+ * the Free Software Foundation, either version 2 of the License, or
  * (at your option) any later version.
  *
  * Jeedom is distributed in the hope that it will be useful,
@@ -16,24 +16,28 @@
  */
 
 try {
-    require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
-    include_file('core', 'authentification', 'php');
+	require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
+	include_file('core', 'authentification', 'php');
 
-    if (!isConnect('admin')) {
-        throw new Exception(__('401 - Accès non autorisé', __FILE__));
-    }
+	ajax::init();
 
-  /* Fonction permettant l'envoi de l'entête 'Content-Type: application/json'
-    En V3 : indiquer l'argument 'true' pour contrôler le token d'accès Jeedom
-    En V4 : autoriser l'exécution d'une méthode 'action' en GET en indiquant le(s) nom(s) de(s) action(s) dans un tableau en argument
-  */
-    ajax::init();
+	if (!isConnect('admin')) {
+		throw new Exception(__('401 - Accès non autorisé', __FILE__));
+	}
 
+	// Synchronisation des instances de tous les serveurs AMP (bouton de la page du plugin)
+	if (init('action') == 'syncInstances') {
+		$result = cubecoders::syncAllServers();
+		if ($result['created'] > 0) {
+			$result['message'] = sprintf(__('%s instance(s) ajoutée(s)', __FILE__), $result['created']);
+		} else {
+			$result['message'] = __('Aucune nouvelle instance', __FILE__);
+		}
+		ajax::success($result);
+	}
 
-
-    throw new Exception(__('Aucune méthode correspondante à', __FILE__) . ' : ' . init('action'));
-    /*     * *********Catch exeption*************** */
-}
-catch (Exception $e) {
-    ajax::error(displayException($e), $e->getCode());
+	throw new Exception(__('Aucune méthode correspondante à', __FILE__) . ' : ' . init('action'));
+	/*     * *********Catch exeption*************** */
+} catch (Exception $e) {
+	ajax::error(displayException($e), $e->getCode());
 }
